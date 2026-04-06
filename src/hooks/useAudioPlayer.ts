@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { Audio } from 'expo-av'
+import { Audio, AVPlaybackStatus } from 'expo-av'
 import { usePlayerStore } from '../store/playerStore'
- 
+
 export default function useAudioPlayer() {
   const soundRef = useRef<Audio.Sound | null>(null)
- 
+
   const {
     currentSong,
     isPlaying,
@@ -12,9 +12,10 @@ export default function useAudioPlayer() {
     setDuration,
     registerSeek,
     playNext,
+    downloads,
   } = usePlayerStore()
- 
-  // ── Register seekTo into the store once on mount ─────────────
+
+  // ── Register seekTo into the store once on mount ──────────────────────────
   useEffect(() => {
     registerSeek(async (posMs: number) => {
       try {
@@ -26,15 +27,15 @@ export default function useAudioPlayer() {
       }
     })
   }, [])
- 
-  // ── Load & play when currentSong changes ──────────────────────
+
+  // ── Load & play when currentSong changes ──────────────────────────────────
   useEffect(() => {
     if (!currentSong) return
- 
+
     let isMounted = true
- 
+
     const loadAndPlay = async () => {
-      // Unload the previous sound first
+      // Unload previous sound
       if (soundRef.current) {
         try {
           await soundRef.current.stopAsync()
@@ -42,42 +43,43 @@ export default function useAudioPlayer() {
         } catch (_) {}
         soundRef.current = null
       }
- 
-      const url =
+
+      // Prefer downloaded local file, fall back to streaming URL
+      const localUri = downloads[currentSong.id]
+      const streamUrl =
         currentSong.downloadUrl?.[4]?.link ||
         currentSong.downloadUrl?.[4]?.url ||
         currentSong.downloadUrl?.[3]?.link ||
         currentSong.downloadUrl?.[3]?.url ||
         currentSong.downloadUrl?.[0]?.link ||
         currentSong.downloadUrl?.[0]?.url
- 
-      if (!url) return
- 
+
+      const uri = localUri || streamUrl
+      if (!uri) return
+
       try {
         await Audio.setAudioModeAsync({
           staysActiveInBackground: true,
           playsInSilentModeIOS: true,
         })
- 
+
         const { sound } = await Audio.Sound.createAsync(
-          { uri: url },
+          { uri },
           { shouldPlay: true },
-          (status) => {
+          (status: AVPlaybackStatus) => {
             if (!isMounted || !status.isLoaded) return
- 
-            // Update position + duration in store
+
             setPosition(status.positionMillis ?? 0)
             if (status.durationMillis) {
               setDuration(status.durationMillis)
             }
- 
-            // ✅ Auto-play next song when current finishes
+
             if (status.didJustFinish) {
               playNext()
             }
           }
         )
- 
+
         if (isMounted) {
           soundRef.current = sound
         } else {
@@ -87,19 +89,21 @@ export default function useAudioPlayer() {
         console.warn('Audio load error:', e)
       }
     }
- 
+
     loadAndPlay()
- 
+
     return () => {
       isMounted = false
     }
-  }, [currentSong?.id]) // ✅ Only re-run when the song ID actually changes
- 
-  // ── React to play/pause ───────────────────────────────────────
+  }, [currentSong?.id])
+
+  // ── React to play/pause ───────────────────────────────────────────────────
   useEffect(() => {
     if (!soundRef.current) return
     ;(async () => {
       try {
+        const status = await soundRef.current!.getStatusAsync()
+        if (!status.isLoaded) return
         if (isPlaying) {
           await soundRef.current!.playAsync()
         } else {
@@ -110,8 +114,8 @@ export default function useAudioPlayer() {
       }
     })()
   }, [isPlaying])
- 
-  // ── Cleanup on unmount ────────────────────────────────────────
+
+  // ── Cleanup on unmount ────────────────────────────────────────────────────
   useEffect(() => {
     return () => {
       soundRef.current?.unloadAsync().catch(() => {})

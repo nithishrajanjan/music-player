@@ -5,12 +5,21 @@ import { View } from 'react-native'
 import HomeScreen from '../screens/HomeScreen'
 import Player from '../components/Player'
 import MiniPlayer from '../components/MiniPlayer'
+import QueueScreen from '../screens/QueueScreen'
 import { useTheme } from '../context/ThemeContext'
+import { usePlayerStore } from '../store/playerStore'
 
-const Stack = createNativeStackNavigator()
+export type RootStackParamList = {
+  Home: undefined
+  Player: undefined
+  Queue: undefined
+}
+
+const Stack = createNativeStackNavigator<RootStackParamList>()
 
 export default function AppNavigator() {
   const { theme, isDark } = useTheme()
+  const currentSong = usePlayerStore((s) => s.currentSong)
 
   return (
     <NavigationContainer theme={isDark ? DarkTheme : DefaultTheme}>
@@ -32,10 +41,15 @@ export default function AppNavigator() {
             component={Player}
             options={{ title: 'Now Playing' }}
           />
+          <Stack.Screen
+            name="Queue"
+            component={QueueScreen}
+            options={{ title: 'Queue' }}
+          />
         </Stack.Navigator>
 
-        {/* MiniPlayer floats above all screens */}
-        <MiniPlayer />
+        {/* MiniPlayer floats above all screens (only when a song is loaded) */}
+        {currentSong && <MiniPlayer />}
       </View>
     </NavigationContainer>
   )

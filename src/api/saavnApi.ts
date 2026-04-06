@@ -1,14 +1,29 @@
-const BASE_URL = 'https://saavn.sumit.co/api'
+const BASE = 'https://jiosaavn-api-privatecvc2.vercel.app'
 
-export const searchSongs = async (query: string, page = 1) => {
+export async function searchSongs(
+  query: string,
+  page = 1,
+  limit = 20
+): Promise<any[]> {
   try {
     const res = await fetch(
-      `${BASE_URL}/search/songs?query=${query}&page=${page}`
+      `${BASE}/search/songs?query=${encodeURIComponent(query)}&page=${page}&limit=${limit}`
     )
     const json = await res.json()
-    return json.data.results
-  } catch (error) {
-    console.error('API Error:', error)
+    return json?.data?.results ?? []
+  } catch (e) {
+    console.warn('searchSongs error:', e)
     return []
+  }
+}
+
+export async function getSongDetails(id: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${BASE}/songs?id=${id}`)
+    const json = await res.json()
+    return json?.data?.[0] ?? null
+  } catch (e) {
+    console.warn('getSongDetails error:', e)
+    return null
   }
 }

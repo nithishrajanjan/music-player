@@ -5,12 +5,14 @@ export interface Theme {
   bgInput: string
   bgMiniPlayer: string
   bgPlayBtn: string
+  bgSheet: string
   textPrimary: string
   textSecondary: string
   textMuted: string
   textOnDark: string
   accent: string
   accentSoft: string
+  accentGlow: string
   border: string
   divider: string
   sliderTrack: string
@@ -18,84 +20,92 @@ export interface Theme {
   sliderThumb: string
   badgeBg: string
   badgeText: string
+  badgeQueue: string
+  badgeQueueText: string
   iconActive: string
   iconDisabled: string
   iconOnDark: string
   shadowColor: string
+  destructive: string
+  success: string
 }
- 
+
 export const lightTheme: Theme = {
   mode: 'light',
- 
-  // ── Backgrounds ────────────────────────────────────────────
-  bg: '#F5F5F0',           // warm off-white canvas
+
+  bg: '#F7F5F0',
   bgCard: '#FFFFFF',
-  bgInput: '#ECECEA',
+  bgInput: '#EDECEA',
   bgMiniPlayer: '#FFFFFF',
   bgPlayBtn: '#111111',
- 
-  // ── Text ──────────────────────────────────────────────────
+  bgSheet: '#FFFFFF',
+
   textPrimary: '#111111',
-  textSecondary: '#777777',
+  textSecondary: '#666666',
   textMuted: '#AAAAAA',
   textOnDark: '#FFFFFF',
- 
-  // ── Accents ───────────────────────────────────────────────
-  accent: '#FF4757',       // vivid red — play button ring, active states
-  accentSoft: '#FFE0E3',   // tinted chip background
- 
-  // ── Borders & Dividers ────────────────────────────────────
-  border: '#E0E0DA',
+
+  accent: '#FF4757',
+  accentSoft: '#FFE8EA',
+  accentGlow: 'rgba(255,71,87,0.18)',
+
+  border: '#E2E0DA',
   divider: '#EBEBEB',
- 
-  // ── Slider ────────────────────────────────────────────────
+
   sliderTrack: '#DDDDDD',
   sliderFill: '#111111',
   sliderThumb: '#111111',
- 
-  // ── Badge ─────────────────────────────────────────────────
+
   badgeBg: '#111111',
   badgeText: '#FFFFFF',
- 
-  // ── Icon ──────────────────────────────────────────────────
+  badgeQueue: '#FF4757',
+  badgeQueueText: '#FFFFFF',
+
   iconActive: '#111111',
   iconDisabled: '#CCCCCC',
   iconOnDark: '#FFFFFF',
- 
-  // ── Shadow ────────────────────────────────────────────────
+
   shadowColor: '#000000',
+  destructive: '#FF3B30',
+  success: '#34C759',
 }
- 
+
 export const darkTheme: Theme = {
   mode: 'dark',
- 
-  bg: '#0D0D0D',
-  bgCard: '#1A1A1A',
+
+  bg: '#0C0C0C',
+  bgCard: '#181818',
   bgInput: '#222222',
-  bgMiniPlayer: '#181818',
+  bgMiniPlayer: '#161616',
   bgPlayBtn: '#FFFFFF',
- 
-  textPrimary: '#F0F0F0',
-  textSecondary: '#AAAAAA',
-  textMuted: '#555555',
+  bgSheet: '#1A1A1A',
+
+  textPrimary: '#F2F2F2',
+  textSecondary: '#999999',
+  textMuted: '#505050',
   textOnDark: '#111111',
- 
+
   accent: '#FF4757',
   accentSoft: '#3A1518',
- 
-  border: '#2A2A2A',
-  divider: '#222222',
- 
-  sliderTrack: '#333333',
+  accentGlow: 'rgba(255,71,87,0.25)',
+
+  border: '#282828',
+  divider: '#1F1F1F',
+
+  sliderTrack: '#2E2E2E',
   sliderFill: '#FFFFFF',
   sliderThumb: '#FFFFFF',
- 
-  badgeBg: '#FF4757',
-  badgeText: '#FFFFFF',
- 
-  iconActive: '#F0F0F0',
-  iconDisabled: '#3A3A3A',
+
+  badgeBg: '#2A2A2A',
+  badgeText: '#F2F2F2',
+  badgeQueue: '#FF4757',
+  badgeQueueText: '#FFFFFF',
+
+  iconActive: '#F2F2F2',
+  iconDisabled: '#333333',
   iconOnDark: '#111111',
- 
+
   shadowColor: '#000000',
+  destructive: '#FF453A',
+  success: '#30D158',
 }

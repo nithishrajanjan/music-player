@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { usePlayerStore } from '../store/playerStore'
 import { getImage } from '../utils/getImage'
 import { useTheme } from '../context/ThemeContext'
@@ -18,24 +18,65 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { searchSongs } from '../api/saavnApi'
+import DownloadButton from '../components/DownloadButton'
+
+const PAGE_SIZE = 20
 
 export default function HomeScreen() {
   const [query, setQuery] = useState('arijit')
+  const [inputValue, setInputValue] = useState('arijit')
   const [songs, setSongs] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const isFirstLoad = useRef(true)
 
   const { setSongWithQueue, addToQueue, queue, currentSong } = usePlayerStore()
   const { theme, isDark, toggleTheme } = useTheme()
   const s = styles(theme)
 
-  const fetchSongs = async () => {
-    setLoading(true)
-    const data = await searchSongs(query)
-    setSongs(data)
+  const fetchSongs = useCallback(async (q: string, p: number, append = false) => {
+    if (p === 1) {
+      setLoading(true)
+    } else {
+      setLoadingMore(true)
+    }
+
+    const data = await searchSongs(q, p, PAGE_SIZE)
+
+    if (append) {
+      setSongs((prev) => {
+        const ids = new Set(prev.map((s: any) => s.id))
+        return [...prev, ...data.filter((s: any) => !ids.has(s.id))]
+      })
+    } else {
+      setSongs(data)
+    }
+
+    setHasMore(data.length === PAGE_SIZE)
     setLoading(false)
+    setLoadingMore(false)
+  }, [])
+
+  useEffect(() => {
+    fetchSongs(query, 1, false)
+  }, [query])
+
+  const handleSearch = () => {
+    const trimmed = inputValue.trim()
+    if (!trimmed) return
+    setQuery(trimmed)
+    setPage(1)
+    setHasMore(true)
   }
 
-  useEffect(() => { fetchSongs() }, [])
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore || loading) return
+    const nextPage = page + 1
+    setPage(nextPage)
+    fetchSongs(query, nextPage, true)
+  }
 
   const showToast = (msg: string) => {
     if (Platform.OS === 'android') {
@@ -60,7 +101,7 @@ export default function HomeScreen() {
             showToast('Already in queue')
           } else {
             addToQueue(item)
-            showToast(`Added to queue`)
+            showToast('Added to queue')
           }
         }}
       >
@@ -84,27 +125,36 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Right side: queue badge OR add-to-queue icon */}
-        {isInQueue ? (
-          <View style={s.queueBadge}>
-            <Text style={s.queueBadgeText}>In Queue</Text>
-          </View>
-        ) : (
-          <TouchableOpacity
-            onPress={() => {
-              addToQueue(item)
-              showToast(`Added to queue`)
-            }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons
-              name="add-circle-outline"
-              size={22}
-              color={theme.textMuted}
-            />
-          </TouchableOpacity>
-        )}
+        {/* Right: download + queue */}
+        <View style={s.rightActions}>
+          <DownloadButton song={item} size={19} />
+
+          {isInQueue ? (
+            <View style={s.queueBadge}>
+              <Text style={s.queueBadgeText}>In Queue</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              onPress={() => {
+                addToQueue(item)
+                showToast('Added to queue')
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+            >
+              <Ionicons name="add-circle-outline" size={22} color={theme.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
       </TouchableOpacity>
+    )
+  }
+
+  const renderFooter = () => {
+    if (!loadingMore) return null
+    return (
+      <View style={s.footerLoader}>
+        <ActivityIndicator color={theme.accent} size="small" />
+      </View>
     )
   }
 
@@ -122,20 +172,25 @@ export default function HomeScreen() {
           <TextInput
             placeholder="Search songs..."
             placeholderTextColor={theme.textMuted}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={fetchSongs}
+            value={inputValue}
+            onChangeText={setInputValue}
+            onSubmitEditing={handleSearch}
             style={s.input}
             returnKeyType="search"
           />
-          {query.length > 0 && (
-            <TouchableOpacity onPress={() => { setQuery(''); setSongs([]) }}>
+          {inputValue.length > 0 && (
+            <TouchableOpacity
+              onPress={() => {
+                setInputValue('')
+                setQuery('arijit')
+                setPage(1)
+              }}
+            >
               <Ionicons name="close-circle" size={16} color={theme.textMuted} />
             </TouchableOpacity>
           )}
         </View>
 
-        {/* Dark / Light toggle */}
         <TouchableOpacity style={s.themeToggle} onPress={toggleTheme}>
           <Ionicons
             name={isDark ? 'sunny' : 'moon'}
@@ -145,7 +200,7 @@ export default function HomeScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={s.hint}>Tap to play  •  Long press or + to queue</Text>
+      <Text style={s.hint}>Tap to play  •  Long press or + to queue  •  ↓ to download</Text>
 
       {loading ? (
         <View style={s.center}>
@@ -156,9 +211,12 @@ export default function HomeScreen() {
           data={songs}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 90 }}
+          contentContainerStyle={{ paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
           ItemSeparatorComponent={() => <View style={s.separator} />}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={renderFooter}
         />
       )}
     </View>
@@ -174,7 +232,6 @@ const styles = (theme: ReturnType<typeof import('../context/ThemeContext').useTh
       paddingTop: 12,
     },
 
-    // ── Search ──────────────────────────────────────────────
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -222,7 +279,6 @@ const styles = (theme: ReturnType<typeof import('../context/ThemeContext').useTh
       justifyContent: 'center',
     },
 
-    // ── Song Card ───────────────────────────────────────────
     card: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -244,7 +300,10 @@ const styles = (theme: ReturnType<typeof import('../context/ThemeContext').useTh
     },
     playingOverlay: {
       position: 'absolute',
-      inset: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       borderRadius: 10,
       backgroundColor: 'rgba(0,0,0,0.45)',
       alignItems: 'center',
@@ -270,6 +329,12 @@ const styles = (theme: ReturnType<typeof import('../context/ThemeContext').useTh
       marginTop: 2,
     },
 
+    rightActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+
     queueBadge: {
       backgroundColor: theme.badgeBg,
       paddingHorizontal: 8,
@@ -287,5 +352,10 @@ const styles = (theme: ReturnType<typeof import('../context/ThemeContext').useTh
       height: 1,
       backgroundColor: theme.divider,
       marginLeft: 72,
+    },
+
+    footerLoader: {
+      paddingVertical: 20,
+      alignItems: 'center',
     },
   })
